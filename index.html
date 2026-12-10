@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Défi 5 Questions — Culture Générale</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #22c55e;
+      --ko: #ef4444;
+      --warn: #f59e0b;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172554, var(--bg) 60%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 700px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .stats-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-weight: 700;
+      font-size: 0.92rem;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 6px 13px;
+      border-radius: 999px;
+    }
+
+    .timer-pill {
+      color: #fde047;
+      border: 1px solid rgba(253, 224, 71, 0.35);
+    }
+
+    .timer-pill.danger {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--ok), var(--warn), var(--ko));
+      transition: width 0.2s linear;
+    }
+
+    .progress {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .step {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      transition: background 0.25s ease;
+    }
+
+    .step.active { background: var(--accent); }
+    .step.correct { background: var(--ok); }
+    .step.wrong { background: var(--ko); }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .points-tag {
+      color: #fde047;
+      font-weight: 700;
+    }
+
+    h1, h2 {
+      margin: 0 0 10px;
+      line-height: 1.3;
+    }
+
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.12rem; }
+
+    .question {
+      font-size: 1.18rem;
+      font-weight: 600;
+      line-height: 1.45;
+      margin: 0 0 18px;
+    }
+
+    .choices {
+      display: grid;
+      gap: 10px;
+    }
+
+    button.choice {
+      width: 100%;
+      text-align: left;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    button.choice:hover:not(:disabled) {
+      background: var(--card-hover);
+      border-color: rgba(56, 189, 248, 0.5);
+      transform: translateY(-1px);
+    }
+
+    button.choice:disabled {
+      cursor: default;
+      opacity: 0.94;
+    }
+
+    button.choice.correct {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--ok);
+      color: #dcfce7;
+    }
+
+    button.choice.wrong {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--ko);
+      color: #fee2e2;
+    }
+
+    .feedback {
+      margin-top: 16px;
+      padding: 13px 15px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-size: 0.93rem;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .feedback.show { display: block; }
+
+    .actions {
+      margin-top: 18px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #090d16;
+    }
+
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .summary-card {
+      text-align: center;
+      padding: 6px 0 4px;
+    }
+
+    .big-score {
+      font-size: 2.3rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 8px 0 6px;
+    }
+
+    .sub {
+      color: var(--muted);
+      margin: 0 0 16px;
+    }
+
+    .save-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    input.pseudo-input {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text);
+      font-size: 0.95rem;
+      min-width: 190px;
+    }
+
+    .leaderboard {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .lb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .lb-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .lb-empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 10px 2px;
+    }
+
+    .lb-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+
+    .lb-item.me {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .lb-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rank {
+      font-weight: 800;
+      color: #fde047;
+      min-width: 26px;
+    }
+
+    .lb-meta {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .lb-score {
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .ad-slot {
+      margin-top: 20px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <div class="badge" id="modeBadge">Série du jour</div>
+      <div class="stats-right">
+        <div class="pill timer-pill" id="timerPill">⏱ 15s</div>
+        <div class="pill" id="scoreBox">Score : 0 pts</div>
+      </div>
+    </div>
+
+    <div class="timer-track">
+      <div class="timer-fill" id="timerFill"></div>
+    </div>
+
+    <div class="progress" id="progressBar"></div>
+
+    <div id="gameView">
+      <div class="meta">
+        <span id="qCounter">Question 1 / 5 • Facile</span>
+        <span class="points-tag" id="qPoints">+10 pts</span>
+      </div>
+      <p class="question" id="questionText"></p>
+      <div class="choices" id="choicesBox"></div>
+      <div class="feedback" id="feedbackBox"></div>
+      <div class="actions">
+        <button class="btn" id="nextBtn" style="display:none;">Question suivante</button>
+      </div>
+    </div>
+
+    <div id="endView" style="display:none;" class="summary-card">
+      <h1>Série terminée !</h1>
+      <div class="big-score" id="finalScore">0 pts</div>
+      <p class="sub" id="finalSummary"></p>
+
+      <div class="save-row">
+        <input type="text" id="pseudoInput" class="pseudo-input" maxlength="18" placeholder="Votre pseudo (ex. Alex)" />
+        <button class="btn" id="saveScoreBtn">Enregistrer au classement</button>
+      </div>
+
+      <div class="actions" style="justify-content:center;">
+        <button class="btn secondary" id="shareBtn">Copier mon score</button>
+        <button class="btn secondary" id="replayDailyBtn">Rejouer série du jour</button>
+        <button class="btn" id="replayRandomBtn">Nouvelle série aléatoire</button>
+      </div>
+    </div>
+
+    <div class="leaderboard">
+      <div class="lb-header">
+        <h2>🏆 Classement local</h2>
+        <button class="btn secondary" id="clearLbBtn" style="padding:7px 12px;font-size:0.82rem;">Effacer</button>
+      </div>
+      <div class="lb-list" id="leaderboardList"></div>
+    </div>
+
+    <div class="ad-slot" id="adSlot">
+      Zone réservée aux publicités web / SDK du portail (inactif en mode prototype)
+    </div>
+  </div>
+
+  <script>
+    const QUESTION_TIME = 15;
+    const LB_STORAGE_KEY = "quiz_5q_leaderboard_v2";
+
+    const QUESTION_BANK = {
+      1: [
+        { q: "Quelle planète est la plus proche du Soleil ?", choices: ["Vénus", "Mercure", "Mars", "Saturne"], answer: 1, info: "Mercure est la planète la plus proche du Soleil." },
+        { q: "Combien y a-t-il de jours dans une semaine ?", choices: ["5", "6", "7", "8"], answer: 2, info: "Une semaine compte 7 jours." },
+        { q: "Quel animal est célèbre pour sa carapace qu'il porte sur son dos ?", choices: ["Le hérisson", "La tortue", "Le tatou", "Le pangolin"], answer: 1, info: "La tortue possède une carapace osseuse." },
+        { q: "Quelle couleur obtient-on en mélangeant du bleu et du jaune ?", choices: ["Violet", "Orange", "Vert", "Marron"], answer: 2, info: "Bleu + jaune donne du vert." },
+        { q: "Quel est l'astre qui éclaire la Terre pendant la journée ?", choices: ["La Lune", "Le Soleil", "Mars", "Jupiter"], answer: 1, info: "Le Soleil est l'étoile au centre de notre système solaire." }
+      ],
+      2: [
+        { q: "Quel est l'océan le plus vaste de la planète ?", choices: ["L'Atlantique", "L'Indien", "Le Pacifique", "L'Arctique"], answer: 2, info: "L'océan Pacifique est le plus grand océan de la Terre." },
+        { q: "Dans quel pays se trouve la ville de Kyoto ?", choices: ["Corée du Sud", "Japon", "Thaïlande", "Chine"], answer: 1, info: "Kyoto est une célèbre ville historique du Japon." },
+        { q: "Quel élément chimique a pour symbole « Fe » ?", choices: ["Le fluor", "Le fer", "Le francium", "Le fermium"], answer: 1, info: "« Fe » vient du latin ferrum (le fer)." },
+        { q: "Combien y a-t-il de minutes dans deux heures ?", choices: ["90", "100", "120", "150"], answer: 2, info: "2 × 60 = 120 minutes." },
+        { q: "Quel est le métal précieux le plus couramment utilisé pour les médailles d'or ?", choices: ["L'or (avec plaquage/alliage)", "Le cuivre", "Le titane", "L'argent"], answer: 0, info: "Les médailles olympiques d'or sont principalement en argent recouvert d'or." }
+      ],
+      3: [
+        { q: "Qui a peint La Nuit étoilée en 1889 ?", choices: ["Claude Monet", "Vincent van Gogh", "Paul Cézanne", "Edgar Degas"], answer: 1, info: "Vincent van Gogh a peint La Nuit étoilée en 1889." },
+        { q: "Quelle est la capitale de l'Australie ?", choices: ["Sydney", "Melbourne", "Canberra", "Perth"], answer: 2, info: "Canberra est la capitale de l'Australie." },
+        { q: "Quel fleuve traverse la ville de Budapest ?", choices: ["Le Rhin", "Le Danube", "L'Elbe", "La Vistule"], answer: 1, info: "Le Danube traverse Budapest." },
+        { q: "Quel organe pompe le sang dans tout le corps humain ?", choices: ["Les poumons", "Le foie", "Le cœur", "Les reins"], answer: 2, info: "Le cœur assure la circulation sanguine." },
+        { q: "Dans quel sport utilise-t-on un volant et une raquette ?", choices: ["Le squash", "Le badminton", "Le tennis de table", "Le padel"], answer: 1, info: "Le badminton se joue avec un volant." }
+      ],
+      4: [
+        { q: "En quelle année l'homme a-t-il posé le pied sur la Lune pour la première fois ?", choices: ["1965", "1969", "1971", "1973"], answer: 1, info: "Apollo 11 s'est posé sur la Lune en juillet 1969." },
+        { q: "Quelle langue est la plus parlée comme langue maternelle en Amérique du Sud ?", choices: ["Le portugais", "L'espagnol", "Le quechua", "Le français"], answer: 1, info: "L'espagnol est la langue maternelle majoritaire en Amérique du Sud." },
+        { q: "Quel est l'instrument principal du compositeur Frédéric Chopin ?", choices: ["Le violon", "Le piano", "Le clavecin", "L'orgue"], answer: 1, info: "Frédéric Chopin est avant tout un compositeur pour piano." },
+        { q: "Quel est le plus long fleuve d'Afrique ?", choices: ["Le Congo", "Le Niger", "Le Nil", "Le Zambèze"], answer: 2, info: "Le Nil est généralement considéré comme le plus long fleuve d'Afrique." },
+        { q: "Quel gaz représente environ 78 % de l'atmosphère terrestre ?", choices: ["L'oxygène", "Le dioxyde de carbone", "L'azote", "L'argon"], answer: 2, info: "L'azote compose environ 78 % de l'air." }
+      ],
+      5: [
+        { q: "Quel traité de 1648 a mis fin à la guerre de Trente Ans en Europe ?", choices: ["Le traité d'Utrecht", "Les traités de Westphalie", "La paix des Pyrénées", "Le traité de Nimègue"], answer: 1, info: "Les traités de Westphalie ont été signés en 1648." },
+        { q: "Quel est le plus petit pays du monde par sa superficie ?", choices: ["Monaco", "Saint-Marin", "Le Vatican", "Nauru"], answer: 2, info: "Le Vatican est le plus petit État indépendant par superficie." },
+        { q: "En physique, quelle unité mesure la résistance électrique ?", choices: ["Le farad", "L'ohm", "Le henry", "Le tesla"], answer: 1, info: "La résistance électrique se mesure en ohms (Ω)." },
+        { q: "Quel mathématicien écossais a inventé les logarithmes au début du XVIIe siècle ?", choices: ["John Napier", "Blaise Pascal", "Leonhard Euler", "Pierre de Fermat"], answer: 0, info: "John Napier a publié ses travaux sur les logarithmes en 1614." },
+        { q: "Quelle mer intérieure est bordée notamment par la Jordanie et Israël ?", choices: ["La mer Rouge", "La mer Morte", "La mer Caspienne", "La mer Noire"], answer: 1, info: "La mer Morte borde Israël, la Cisjordanie et la Jordanie." }
+      ]
+    };
+
+    const LEVELS = [
+      { level: 1, label: "Facile", points: 10 },
+      { level: 2, label: "Facile +", points: 20 },
+      { level: 3, label: "Moyen", points: 30 },
+      { level: 4, label: "Difficile", points: 50 },
+      { level: 5, label: "Expert", points: 80 }
+    ];
+
+    let series = [];
+    let currentIndex = 0;
+    let score = 0;
+    let goodAnswers = 0;
+    let results = [];
+    let timeLeft = QUESTION_TIME;
+    let timerId = null;
+    let questionAnswered = false;
+    let scoreSavedThisRun = false;
+
+    const modeBadge = document.getElementById("modeBadge");
+    const timerPill = document.getElementById("timerPill");
+    const timerFill = document.getElementById("timerFill");
+    const scoreBox = document.getElementById("scoreBox");
+    const progressBar = document.getElementById("progressBar");
+    const gameView = document.getElementById("gameView");
+    const endView = document.getElementById("endView");
+    const qCounter = document.getElementById("qCounter");
+    const qPoints = document.getElementById("qPoints");
+    const questionText = document.getElementById("questionText");
+    const choicesBox = document.getElementById("choicesBox");
+    const feedbackBox = document.getElementById("feedbackBox");
+    const nextBtn = document.getElementById("nextBtn");
+    const leaderboardList = document.getElementById("leaderboardList");
+    const pseudoInput = document.getElementById("pseudoInput");
+    const saveScoreBtn = document.getElementById("saveScoreBtn");
+
+    function getDateSeed() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return Number(`${y}${m}${d}`);
+    }
+
+    function pickQuestion(levelObj, seedOffset = 0, useRandom = false) {
+      const pool = QUESTION_BANK[levelObj.level];
+      const idx = useRandom
+        ? Math.floor(Math.random() * pool.length)
+        : (getDateSeed() + seedOffset + levelObj.level) % pool.length;
+      return { ...pool[idx], ...levelObj };
+    }
+
+    function stopTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function updateTimerUI() {
+      timerPill.textContent = `⏱ ${Math.max(0, Math.ceil(timeLeft))}s`;
+      const pct = Math.max(0, (timeLeft / QUESTION_TIME) * 100);
+      timerFill.style.width = `${pct}%`;
+      timerPill.classList.toggle("danger", timeLeft <= 5);
+    }
+
+    function startTimer() {
+      stopTimer();
+      timeLeft = QUESTION_TIME;
+      updateTimerUI();
+
+      timerId = setInterval(() => {
+        timeLeft -= 0.2;
+        updateTimerUI();
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          updateTimerUI();
+          stopTimer();
+          handleTimeout();
+        }
+      }, 200);
+    }
+
+    function startSeries(daily = true) {
+      stopTimer();
+      series = LEVELS.map((lvl, i) => pickQuestion(lvl, i * 3, !daily));
+      currentIndex = 0;
+      score = 0;
+      goodAnswers = 0;
+      results = [];
+      scoreSavedThisRun = false;
+
+      modeBadge.textContent = daily
+        ? `Série du jour • ${new Date().toLocaleDateString("fr-FR")}`
+        : "Série aléatoire";
+      scoreBox.textContent = "Score : 0 pts";
+      gameView.style.display = "block";
+      endView.style.display = "none";
+      saveScoreBtn.disabled = false;
+      saveScoreBtn.textContent = "Enregistrer au classement";
+      renderProgress();
+      renderQuestion();
+    }
+
+    function renderProgress() {
+      progressBar.innerHTML = "";
+      for (let i = 0; i < 5; i++) {
+        const step = document.createElement("div");
+        step.className = "step";
+        if (results[i] === true) step.classList.add("correct");
+        else if (results[i] === false) step.classList.add("wrong");
+        else if (i === currentIndex) step.classList.add("active");
+        progressBar.appendChild(step);
+      }
+    }
+
+    function renderQuestion() {
+      questionAnswered = false;
+      const item = series[currentIndex];
+      qCounter.textContent = `Question ${currentIndex + 1} / 5 • ${item.label}`;
+      qPoints.textContent = `+${item.points} pts (jusqu'à +${item.points + 10} vitesse)`;
+      questionText.textContent = item.q;
+      choicesBox.innerHTML = "";
+      feedbackBox.className = "feedback";
+      feedbackBox.textContent = "";
+      nextBtn.style.display = "none";
+      nextBtn.textContent = currentIndex === 4 ? "Voir mon score" : "Question suivante";
+
+      item.choices.forEach((choice, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "choice";
+        btn.textContent = choice;
+        btn.addEventListener("click", () => handleAnswer(idx, btn));
+        choicesBox.appendChild(btn);
+      });
+
+      renderProgress();
+      startTimer();
+    }
+
+    function handleTimeout() {
+      if (questionAnswered) return;
+      questionAnswered = true;
+
+      const item = series[currentIndex];
+      const allBtns = choicesBox.querySelectorAll("button.choice");
+      allBtns.forEach(b => (b.disabled = true));
+      allBtns[item.answer].classList.add("correct");
+
+      results.push(false);
+      feedbackBox.innerHTML = `<strong>Temps écoulé !</strong> Réponse : <em>${item.choices[item.answer]}</em>. ${item.info}`;
+      feedbackBox.classList.add("show");
+      renderProgress();
+      nextBtn.style.display = "inline-block";
+    }
+
+    function handleAnswer(selectedIdx, clickedBtn) {
+      if (questionAnswered) return;
+      questionAnswered = true;
+      stopTimer();
+
+      const item = series[currentIndex];
+      const allBtns = choicesBox.querySelectorAll("button.choice");
+      allBtns.forEach(b => (b.disabled = true));
+
+      const isCorrect = selectedIdx === item.answer;
+      results.push(isCorrect);
+
+      if (isCorrect) {
+        const speedBonus = Math.max(0, Math.round((timeLeft / QUESTION_TIME) * 10));
+        const earned = item.points + speedBonus;
+        clickedBtn.classList.add("correct");
+        score += earned;
+        goodAnswers += 1;
+        scoreBox.textContent = `Score : ${score} pts`;
+        feedbackBox.innerHTML = `<strong>Bonne réponse (+${item.points} pts${speedBonus > 0 ? ` + ${speedBonus} vitesse` : ""}) !</strong> ${item.info}`;
+      } else {
+        clickedBtn.classList.add("wrong");
+        allBtns[item.answer].classList.add("correct");
+        feedbackBox.innerHTML = `<strong>Raté !</strong> Réponse : <em>${item.choices[item.answer]}</em>. ${item.info}`;
+      }
+
+      feedbackBox.classList.add("show");
+      renderProgress();
+      nextBtn.style.display = "inline-block";
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (currentIndex < 4) {
+        currentIndex += 1;
+        renderQuestion();
+      } else {
+        showSummary();
+      }
+    });
+
+    function showSummary() {
+      stopTimer();
+      gameView.style.display = "none";
+      endView.style.display = "block";
+      document.getElementById("finalScore").textContent = `${score} pts`;
+      document.getElementById("finalSummary").textContent =
+        `${goodAnswers} bonne(s) réponse(s) sur 5 (maximum possible avec bonus vitesse : 240 pts).`;
+    }
+
+    function getLeaderboard() {
+      try {
+        const raw = localStorage.getItem(LB_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLeaderboard(entries) {
+      try {
+        localStorage.setItem(LB_STORAGE_KEY, JSON.stringify(entries));
+      } catch {
+        // Ignorer si le stockage local est indisponible
+      }
+    }
+
+    function renderLeaderboard(highlightName = "") {
+      const entries = getLeaderboard().sort((a, b) => b.score - a.score).slice(0, 8);
+      leaderboardList.innerHTML = "";
+
+      if (!entries.length) {
+        const empty = document.createElement("div");
+        empty.className = "lb-empty";
+        empty.textContent = "Aucun score enregistré pour le moment. Terminez une série pour apparaître ici.";
+        leaderboardList.appendChild(empty);
+        return;
+      }
+
+      entries.forEach((entry, idx) => {
+        const div = document.createElement("div");
+        const isMe = highlightName && entry.name.toLowerCase() === highlightName.toLowerCase();
+        div.className = `lb-item${isMe ? " me" : ""}`;
+
+        const left = document.createElement("div");
+        left.className = "lb-left";
+
+        const rank = document.createElement("span");
+        rank.className = "rank";
+        rank.textContent = `#${idx + 1}`;
+
+        const infoWrap = document.createElement("div");
+        const nameEl = document.createElement("strong");
+        nameEl.textContent = entry.name;
+        const metaEl = document.createElement("div");
+        metaEl.className = "lb-meta";
+        metaEl.textContent = `${entry.good}/5 • ${entry.date}`;
+
+        infoWrap.appendChild(nameEl);
+        infoWrap.appendChild(metaEl);
+        left.appendChild(rank);
+        left.appendChild(infoWrap);
+
+        const scoreEl = document.createElement("div");
+        scoreEl.className = "lb-score";
+        scoreEl.textContent = `${entry.score} pts`;
+
+        div.appendChild(left);
+        div.appendChild(scoreEl);
+        leaderboardList.appendChild(div);
+      });
+    }
+
+    saveScoreBtn.addEventListener("click", () => {
+      if (scoreSavedThisRun) return;
+      const name = (pseudoInput.value || "Joueur").trim();
+      const entries = getLeaderboard();
+      entries.push({
+        name,
+        score,
+        good: goodAnswers,
+        date: new Date().toLocaleDateString("fr-FR")
+      });
+      saveLeaderboard(entries);
+      scoreSavedThisRun = true;
+      saveScoreBtn.disabled = true;
+      saveScoreBtn.textContent = "Score enregistré ✓";
+      renderLeaderboard(name);
+    });
+
+    document.getElementById("clearLbBtn").addEventListener("click", () => {
+      saveLeaderboard([]);
+      renderLeaderboard();
+    });
+
+    document.getElementById("shareBtn").addEventListener("click", async () => {
+      const emojis = results.map(r => (r ? "🟩" : "🟥")).join("");
+      const text = `${modeBadge.textContent}\n${emojis}\nScore : ${score} pts (${goodAnswers}/5)`;
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById("shareBtn").textContent = "Score copié !";
+      } catch {
+        alert(text);
+      }
+    });
+
+    document.getElementById("replayDailyBtn").addEventListener("click", () => startSeries(true));
+    document.getElementById("replayRandomBtn").addEventListener("click", () => startSeries(false));
+
+    renderLeaderboard();
+    startSeries(true);
+  </script>
+</body>
+</html>
